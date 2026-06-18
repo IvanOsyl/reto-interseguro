@@ -1,0 +1,130 @@
+openapi: 3.0.3
+info:
+  title: Matrix API (API 1)
+  description: >
+    API en Go + Fiber. Recibe una matriz rectangular, calcula su rotación 90° y
+    su factorización QR (A = QR), y delega el cálculo de estadísticas a la
+    Stats API (API 2) vía HTTP. Protegida con JWT (HS256).
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Local (docker-compose)
+paths:
+  /health:
+    get:
+      summary: Healthcheck
+      security: []
+      responses:
+        '200':
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  service: { type: string, example: matrix-api }
+  /login:
+    post:
+      summary: Autenticación — emite un JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string, example: admin }
+                password: { type: string, example: admin123 }
+      responses:
+        '200':
+          description: Token emitido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  expires_in: { type: integer, example: 3600 }
+        '401':
+          description: Credenciales inválidas
+  /api/v1/process:
+    post:
+      summary: Procesa una matriz (rotación + QR + estadísticas)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [matrix]
+              properties:
+                matrix:
+                  type: array
+                  description: Matriz rectangular (array de arrays de números)
+                  items:
+                    type: array
+                    items: { type: number }
+                  example: [[1, 2, 3], [4, 5, 6]]
+      responses:
+        '200':
+          description: Resultado del procesamiento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcessResponse'
+        '400':
+          description: Matriz inválida (no rectangular / vacía / no numérica)
+        '401':
+          description: Token ausente o inválido
+        '502':
+          description: Error al comunicarse con la Stats API
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Matrix:
+      type: array
+      items:
+        type: array
+        items: { type: number }
+    ProcessResponse:
+      type: object
+      properties:
+        original:
+          $ref: '#/components/schemas/Matrix'
+        rotated:
+          $ref: '#/components/schemas/Matrix'
+        qr:
+          type: object
+          properties:
+            Q: { $ref: '#/components/schemas/Matrix' }
+            R: { $ref: '#/components/schemas/Matrix' }
+        statistics:
+          $ref: '#/components/schemas/Statistics'
+    Statistics:
+      type: object
+      properties:
+        max: { type: number }
+        min: { type: number }
+        average: { type: number }
+        sum: { type: number }
+        count: { type: integer }
+        diagonal:
+          type: object
+          properties:
+            anyDiagonal: { type: boolean }
+            perMatrix:
+              type: array
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+                  isDiagonal: { type: boolean }

@@ -1,0 +1,37 @@
+services:
+  stats-api:
+    build: ./api-node
+    container_name: stats-api
+    environment:
+      PORT: 4000
+      JWT_SECRET: ${JWT_SECRET:-super-secret-shared-key-change-me}
+    ports:
+      - "4000:4000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - reto-net
+
+  matrix-api:
+    build: ./api-go
+    container_name: matrix-api
+    environment:
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:-super-secret-shared-key-change-me}
+      STATS_API_URL: http://stats-api:4000
+      AUTH_USERNAME: ${AUTH_USERNAME:-admin}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:-admin123}
+    ports:
+      - "3000:3000"
+    depends_on:
+      stats-api:
+        condition: service_healthy
+    networks:
+      - reto-net
+
+networks:
+  reto-net:
+    driver: bridge

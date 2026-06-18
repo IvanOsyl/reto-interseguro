@@ -1,0 +1,97 @@
+openapi: 3.0.3
+info:
+  title: Stats API (API 2)
+  description: >
+    API en Node.js + Express. Recibe un conjunto de matrices (enviadas por la
+    Matrix API) y calcula estadísticas: máximo, mínimo, promedio, suma total y
+    verificación de matriz diagonal. Protegida con JWT (HS256).
+  version: 1.0.0
+servers:
+  - url: http://localhost:4000
+    description: Local (docker-compose)
+paths:
+  /health:
+    get:
+      summary: Healthcheck
+      security: []
+      responses:
+        '200':
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  service: { type: string, example: stats-api }
+  /api/v1/statistics:
+    post:
+      summary: Calcula estadísticas sobre un conjunto de matrices
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [matrices]
+              properties:
+                matrices:
+                  type: array
+                  items:
+                    type: object
+                    required: [name, data]
+                    properties:
+                      name: { type: string, example: original }
+                      data:
+                        type: array
+                        items:
+                          type: array
+                          items: { type: number }
+              example:
+                matrices:
+                  - name: original
+                    data: [[1, 2], [3, 4]]
+                  - name: rotated
+                    data: [[3, 1], [4, 2]]
+      responses:
+        '200':
+          description: Estadísticas calculadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatisticsResponse'
+        '400':
+          description: Payload inválido
+        '401':
+          description: Token ausente o inválido
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    StatisticsResponse:
+      type: object
+      properties:
+        statistics:
+          type: object
+          properties:
+            max: { type: number }
+            min: { type: number }
+            average: { type: number }
+            sum: { type: number }
+            count: { type: integer }
+            diagonal:
+              type: object
+              properties:
+                anyDiagonal: { type: boolean }
+                perMatrix:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name: { type: string }
+                      isDiagonal: { type: boolean }

@@ -1,0 +1,19 @@
+# Node
+node_modules/
+npm-debug.log*
+coverage/
+.env
+
+# Go
+api-go/bin/
+*.exe
+*.out
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Docker
+*.log

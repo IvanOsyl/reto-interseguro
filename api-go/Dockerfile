@@ -2,14 +2,11 @@
 FROM golang:1.22-alpine AS build
 WORKDIR /app
 
-# Permite a `go build` actualizar go.mod/go.sum durante la build (no se versiona go.sum).
-ENV GOFLAGS=-mod=mod
-
-COPY go.mod ./
-RUN go mod download || true
+# Descarga de dependencias en una capa cacheable (go.mod + go.sum versionados).
+COPY go.mod go.sum ./
+RUN go mod download
 
 COPY . .
-RUN go mod tidy
 RUN CGO_ENABLED=0 GOOS=linux go build -o /matrix-api .
 
 # ---- Runtime stage ----
